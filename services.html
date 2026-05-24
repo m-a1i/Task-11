@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elegance Salon | Premium Menu Catalog</title>
+    <style>
+        :root { --gold: #c5a059; --dark: #111; --bg: #fffdf9; --card-bg: #ffffff; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg); color: #333; line-height: 1.6; padding: 20px; }
+        
+        .container { max-width: 1200px; margin: 40px auto; padding: 0 20px; }
+        header { text-align: center; margin-bottom: 40px; }
+        header h1 { font-size: 2.5rem; color: var(--dark); margin-bottom: 10px; }
+        header p { color: #777; font-size: 1rem; }
+
+        /* Advanced Filter Controls Row */
+        .filter-row { display: flex; justify-content: center; gap: 15px; margin-bottom: 35px; flex-wrap: wrap; }
+        .filter-btn { background: none; border: 2px solid #ddd; padding: 8px 20px; border-radius: 20px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: all 0.3s ease; }
+        .filter-btn.active, .filter-btn:hover { background: var(--dark); color: white; border-color: var(--dark); }
+
+        /* Responsive Grid Array Layout */
+        .services-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 30px; opacity: 1; transition: opacity 0.3s ease; }
+        
+        /* Card Structure Layout and Smooth Animations */
+        .service-card { background: var(--card-bg); border-radius: 8px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #f1eeec; transition: transform 0.3s ease, box-shadow 0.3s ease; display: flex; flex-direction: column; }
+        .service-card:hover { transform: translateY(-8px); box-shadow: 0 12px 24px rgba(197,160,89,0.15); }
+        
+        .img-wrapper { position: relative; width: 100%; height: 200px; overflow: hidden; background: #eee; }
+        .img-wrapper img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
+        .service-card:hover .img-wrapper img { transform: scale(1.08); }
+        
+        .category-badge { position: absolute; top: 15px; right: 15px; background: rgba(255,255,255,0.95); color: var(--dark); font-weight: bold; font-size: 0.75rem; padding: 4px 12px; border-radius: 12px; text-transform: uppercase; border: 1px solid var(--gold); }
+        
+        .card-details { padding: 25px; flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; }
+        .card-details h3 { font-size: 1.3rem; color: var(--dark); margin-bottom: 12px; }
+        .card-details p { color: #666; font-size: 0.9rem; margin-bottom: 20px; }
+        
+        .book-indicator { color: var(--gold); font-weight: bold; font-size: 0.9rem; text-transform: uppercase; text-decoration: none; border-bottom: 1px dashed var(--gold); align-self: flex-start; }
+
+        /* UI/UX State Indicators */
+        .status-msg { text-align: center; font-size: 1.2rem; color: var(--gold); font-weight: 500; margin-top: 50px; width: 100%; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Our Menu & Specialized Services</h1>
+        <p>Dynamically managed and synchronized with our core relational schema database tables.</p>
+    </header>
+
+    <div class="filter-row">
+        <button class="filter-btn active" onclick="loadServices('All', this)">All Menu Items</button>
+        <button class="filter-btn" onclick="loadServices('Hair', this)">Hair Sculpting</button>
+        <button class="filter-btn" onclick="loadServices('Skin', this)">Skin Treatments</button>
+        <button class="filter-btn" onclick="loadServices('Nails', this)">Nail Artistry</button>
+    </div>
+
+    <main id="grid-container" class="services-grid">
+        <div class="status-msg" id="loader-node">Querying API Service Registry Endpoints...</div>
+    </main>
+</div>
+
+<script>
+    const apiRoute = 'services_api.php';
+
+    async function loadServices(selectedCategory = 'All', triggeredButton = null) {
+        const grid = document.getElementById('grid-container');
+        grid.innerHTML = '<div class="status-msg">Refreshing system layout configurations...</div>';
+
+        // Interface Tab State Management Logic
+        if (triggeredButton) {
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            triggeredButton.classList.add('active');
+        }
+
+        try {
+            // Appending category selection parameters explicitly to handle API GET states
+            const response = await fetch(`${apiRoute}?category=${selectedCategory}&nocache=${new Date().getTime()}`);
+            if (!response.ok) throw new Error("Server rejected data synchronization handshake.");
+            
+            const servicesArray = await response.json();
+
+            if (servicesArray.length === 0) {
+                grid.innerHTML = '<div class="status-msg" style="color:#666;">No dynamic service definitions recorded under this node filter.</div>';
+                return;
+            }
+
+            // Loop and dynamically compile the components string payload 
+            grid.innerHTML = servicesArray.map(service => `
+                <article class="service-card">
+                    <div class="img-wrapper">
+                        <span class="category-badge">${escapeHtml(service.category)}</span>
+                        <img src="${escapeHtml(service.image_url)}" alt="${escapeHtml(service.title)} Image Asset">
+                    </div>
+                    <div class="card-details">
+                        <div>
+                            <h3>${escapeHtml(service.title)}</h3>
+                            <p>${escapeHtml(service.description)}</p>
+                        </div>
+                        <a href="index.php#book" class="book-indicator">Schedule Service Slot →</a>
+                    </div>
+                </article>
+            `).join('');
+
+        } catch (fault) {
+            console.error("Pipeline failure:", fault);
+            grid.innerHTML = `<div class="status-msg" style="color:#c5221f;">Handshake breakdown: Unable to evaluate services relational metrics.</div>`;
+        }
+    }
+
+    // Direct string validation mitigation to guarantee complete data isolation 
+    function escapeHtml(string) {
+        return String(string).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Invoke initial table pull execution on programmatic loading pass
+    window.addEventListener('DOMContentLoaded', () => loadServices('All'));
+</script>
+</body>
+</html>
